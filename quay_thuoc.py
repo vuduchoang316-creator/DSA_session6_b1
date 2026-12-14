@@ -1,7 +1,8 @@
 """Nghiệp vụ quầy thuốc Long Châu: danh sách thuốc trên quầy lưu bằng mảng động tự cài.
 
-Mỗi phần tử là một list [mã thuốc, tên thuốc, số hộp]. Lớp DrugArray dùng _data = [None] * capacity như vùng lưu trữ
-có số ô cố định: chỉ đọc, gán theo chỉ số; đầy thì tạo vùng gấp đôi và chép sang (đếm vào copies).
+Mỗi phần tử là một list [mã thuốc, tên thuốc, số hộp]. Lớp DrugArray dùng _data = [None] * capacity
+như vùng lưu trữ có số ô cố định: chỉ đọc, gán theo chỉ số; đầy thì tạo vùng gấp đôi và chép sang
+(đếm vào copies).
 """
 
 
@@ -12,8 +13,8 @@ class DrugArray:
         self._capacity = 1
         self._size = 0
         self._data = [None] * self._capacity
-        self.copies = 0                          # số phần tử đã chép khi đổi vùng lưu trữ
-        self.checks = 0                          # số lần so sánh mã khi tìm
+        self.copies = 0  # số phần tử đã chép khi đổi vùng lưu trữ
+        self.checks = 0  # số lần so sánh mã khi tìm
 
     def size(self):
         """Có sẵn. Số thuốc đang lưu."""
@@ -28,9 +29,10 @@ class DrugArray:
         if type(i) is not int or not 0 <= i < self._size:
             raise IndexError("Chỉ số ngoài phạm vi phần tử")
         return self._data[i]
-    
-    def _resize(self,new_capacity):
-        new_data = [None]*new_capacity
+
+    def _resize(self, new_capacity):
+        """Tạo vùng lưu trữ mới có kích thước new_capacity và chép từng phần tử sang."""
+        new_data = [None] * new_capacity
         for i in range(self.size()):
             new_data[i] = self._data[i]
             self.copies += 1
@@ -40,13 +42,14 @@ class DrugArray:
     def append(self, item):
         """Thêm item vào cuối; đầy thì gấp đôi số ô (dùng hàm phụ đổi vùng lưu trữ, đếm copies). Không dùng list.append trên _data."""
         if self.size() == self.capacity():
-            self._resize(2*self.capacity())
+            self._resize(2 * self.capacity())
         self._data[self._size] = item
         self._size += 1
-        
 
     def find(self, code):
         """Chỉ số đầu tiên của thuốc có mã code (không phân biệt hoa thường) hoặc None; mỗi lần so sánh mã tăng checks 1."""
+        if not isinstance(code, str):
+            return None
         cleared_code = code.strip().upper()
         for i in range(self.size()):
             self.checks += 1
@@ -56,12 +59,14 @@ class DrugArray:
 
     def items(self):
         """List các thuốc theo thứ tự (chỉ lấy size phần tử đầu, không lấy ô trống)."""
-        return [self._data[i] for i in range(self.size)]
-            
-            
+        return [self._data[i] for i in range(self.size())]
 
 
-SAMPLE = [["LC101", "Panadol Extra", 24], ["LC102", "Berberin", 15], ["LC103", "Vitamin C 500mg", 40]]
+SAMPLE = [
+    ["LC101", "Panadol Extra", 24],
+    ["LC102", "Berberin", 15],
+    ["LC103", "Vitamin C 500mg", 40],
+]
 
 
 def make_shelf():
@@ -72,57 +77,61 @@ def make_shelf():
     shelf.copies = shelf.checks = 0
     return shelf
 
-shelf = make_shelf()
-def receive(shelf):
-    """Nhập thuốc: mã đã có thì cộng số hộp (bỏ qua tên), mã mới thì thêm vào cuối. Trả về ("cộng", thuốc) hoặc ("thêm", thuốc).
-    Lỗi (quầy giữ nguyên): "Mã thuốc phải có dạng LC và 3 chữ số", "Số hộp phải là số nguyên dương", "Tên thuốc không được để trống"."""
-    code = input('Nhập mã thuốc: ')
-    cleared_code  = code.strip().upper()
-    if cleared_code[:2] != 'LC' or not cleared_code[2:].isdigit():
-        print("Mã thuốc phải có dạng LC và 3 chữ số")
-    for i in range(shelf.size()):
-        if cleared_code == shelf.get(i)[0]:
-            print(f'Mã thuốc {cleared_code} - Số lượng tồn: {shelf.get(i)[2]}')
-            qty_text = input("Nhập số lượng thuốc cần nhập: ").strip()
-            if not qty_text.isdigit() or not int(qty_text) <= 0:
-                print('Số hộp phải là số nguyên dương')
-            qty = int(qty_text)
-            shelf.get(i)[2] += qty
-            print(f'Đã cộng thêm {cleared_code}: còn{shelf.get(i)[2]}')
-        else:
-            name = input('Nhập tên thuốc: ').strip()
-            if not name:
-                print('Tên thuốc không được để trống')
-            qty_text = input("Nhập số lượng thuốc cần nhập: ").strip()
-            if not qty_text.isdigit() or not int(qty_text) <= 0:
-                print('Số hộp phải là số nguyên dương')
-            qty = int(qty_text)
-            new_medicine = [cleared_code,name,qty]
-            shelf.append(new_medicine)
-            print(f'Đã thêm mới {new_medicine[0]}:còn {new_medicine[2]}')
-def sell(shelf):
-    """Bán thuốc, trả về thuốc sau khi bán. Lỗi (quầy giữ nguyên): "Không có thuốc <MÃ>",
-    "Số hộp phải là số nguyên dương", "Không đủ hàng: còn <n> hộp"."""
-    code = input('Nhập mã thuốc: ')
-    cleared_code  = code.strip().upper()
-    if cleared_code[:2] != 'LC' or not cleared_code[2:].isdigit():
-        print("Mã thuốc phải có dạng LC và 3 chữ số")
-        return 
-    i = shelf.find(cleared_code)
-    if i is None:
-        print(f'Không có thuốc {cleared_code}')
-        return
-    else:
-        print(f'Mã thuốc {cleared_code}: còn {shelf.get(i)[2]} hộp')
-        qty_text = input("Nhập số lượng cần bán: ").strip()
-        if not qty_text.isdigit() or int(qty_text) < 0:
-            print('Số hộp phải là số nguyên dương')
-            return
-        qty = int(qty_text) 
-        if qty > shelf.get(i)[2]:
-            print(f"Không đủ hàng: còn {shelf.get(i)[2]} hộp")
-            return 
-        else:
-            shelf.get(i)[2] -= qty
-            print(f'Mã thuốc {cleared_code}: còn {shelf.get(i)[2]} hộp')
 
+def _normalize_code(code):
+    """Kiểm tra và chuẩn hóa mã thuốc dạng LC + 3 chữ số."""
+    if not isinstance(code, str):
+        raise ValueError("Mã thuốc phải có dạng LC và 3 chữ số")
+    cleared_code = code.strip().upper()
+    if len(cleared_code) != 5 or cleared_code[:2] != "LC" or not cleared_code[2:].isdigit():
+        raise ValueError("Mã thuốc phải có dạng LC và 3 chữ số")
+    return cleared_code
+
+
+def _validate_positive_int(qty):
+    """Kiểm tra số hộp là số nguyên dương."""
+    if type(qty) is not int or qty <= 0:
+        raise ValueError("Số hộp phải là số nguyên dương")
+    return qty
+
+
+def receive(shelf, code, name, qty):
+    """Nhập thuốc: mã đã có thì cộng số hộp (bỏ qua tên), mã mới thì thêm vào cuối. Trả về ("cộng", thuốc) hoặc ("thêm", thuốc).
+    Lỗi (quầy giữ nguyên): "Mã thuốc phải có dạng LC và 3 chữ số", "Số hộp phải là số nguyên dương", "Tên thuốc không được để trống".
+    """
+    cleared_code = _normalize_code(code)
+    valid_qty = _validate_positive_int(qty)
+
+    idx = shelf.find(cleared_code)
+    if idx is not None:
+        drug = shelf.get(idx)
+        drug[2] += valid_qty
+        return ("cộng", drug)
+
+    clean_name = name.strip() if isinstance(name, str) else ""
+    if not clean_name:
+        raise ValueError("Tên thuốc không được để trống")
+
+    new_drug = [cleared_code, clean_name, valid_qty]
+    shelf.append(new_drug)
+    return ("thêm", new_drug)
+
+
+def sell(shelf, code, qty):
+    """Bán thuốc, trả về thuốc sau khi bán. Lỗi (quầy giữ nguyên): "Không có thuốc <MÃ>",
+    "Số hộp phải là số nguyên dương", "Không đủ hàng: còn <n> hộp".
+    """
+    cleared_code = _normalize_code(code)
+    valid_qty = _validate_positive_int(qty)
+
+    idx = shelf.find(cleared_code)
+    if idx is None:
+        raise ValueError(f"Không có thuốc {cleared_code}")
+
+    drug = shelf.get(idx)
+    current_qty = drug[2]
+    if valid_qty > current_qty:
+        raise ValueError(f"Không đủ hàng: còn {current_qty} hộp")
+
+    drug[2] = current_qty - valid_qty
+    return drug
